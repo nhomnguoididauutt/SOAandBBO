@@ -1,0 +1,32 @@
+# Moi truong va thu vien cuc bo
+venv/
+.venv/
+env/
+ENV/
+.qa/
+node_modules/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+# Cau hinh ca nhan va bi mat
+.idea/
+.vscode/
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+# Tep tam cua he dieu hanh/editor
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+# Ban dong goi trung ma nguon
+/TTNT_75DCTT22_Tennhom.zip
