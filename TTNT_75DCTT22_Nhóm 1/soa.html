@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>SOA trong thực tế: giao hàng và thiết kế kỹ thuật</title>
+<meta name="claude:search" content="Ứng dụng áp dụng thuật toán tối ưu hóa hải âu (Seagull Optimization Algorithm, SOA) vào hai bài toán thực tế: tìm lộ trình giao hàng ngắn nhất (người bán hàng rong, TSP) và thiết kế bình áp suất có ràng buộc. Có biểu đồ hội tụ so với tìm kiếm ngẫu nhiên, thống kê 10 lần chạy và tùy chọn kết hợp 2-opt.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚚</text></svg>">
+<style>
+:root{--bg:#eaf1f6;--panel:#fff;--ink:#17283a;--mute:#5b6c7d;--line:#d0dbe5;--btn:#17283a;--btnink:#fff;--soa:#2f7fd1;--rs:#8a98a8;--bad:#e5484d;--ok:#12a594;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111a23;--panel:#1b2631;--ink:#e6edf3;--mute:#92a2b2;--line:#2c3a48;--btn:#e6edf3;--btnink:#111a23;--soa:#5aa5f0}}
+:root[data-theme="dark"]{--bg:#111a23;--panel:#1b2631;--ink:#e6edf3;--mute:#92a2b2;--line:#2c3a48;--btn:#e6edf3;--btnink:#111a23;--soa:#5aa5f0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1020px;margin:0 auto;padding:20px 16px 32px}
+h1{font-size:24px;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:16px;margin:0 0 6px}
+.sub{color:var(--mute);margin:0 0 14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{background:transparent;color:var(--ink);border-color:var(--line)}
+.tabs button[aria-selected=true]{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+canvas{width:100%;display:block}
+#viz{aspect-ratio:1/1}#conv{height:210px}
+p{margin:0 0 8px;color:var(--mute)}
+.cap{font-size:13px;margin:6px 0 0}
+.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+label.chk{flex-direction:row;align-items:center;gap:6px;padding-bottom:8px}
+input[type=range]{width:130px;accent-color:#2f7fd1}
+button{font:inherit;font-weight:600;padding:9px 14px;border-radius:8px;border:1px solid var(--btn);background:var(--btn);color:var(--btnink);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button:focus-visible,input:focus-visible{outline:3px solid #f2a900;outline-offset:2px}
+button:disabled{opacity:.5}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px}
+.stat b{display:block;font-size:21px;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:5px 8px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.v{color:var(--bad);font-weight:600}.o{color:var(--ok);font-weight:600}
+.legend{font-size:13px;color:var(--mute);display:flex;gap:14px;margin-top:4px}
+.legend i{display:inline-block;width:14px;height:3px;margin-right:5px;vertical-align:middle}
+.sc{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px}.sc th{position:sticky;top:0;background:var(--panel)}
+ul{margin:0;padding-left:18px;color:var(--mute)}li{margin-bottom:4px}
+code{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:var(--bg);padding:1px 5px;border-radius:4px;color:var(--ink)}
+</style>
+<link rel="stylesheet" href="soa-page.css">
+</head>
+<body>
+<nav class="soa-navigation" aria-label="Chuyển thuật toán"><strong>SOA · Tối ưu bầy hải âu</strong><div><a href="index.html">BBO</a><span aria-current="page">SOA</span></div></nav>
+<main>
+<h1>SOA trong thực tế</h1>
+<p class="sub">Thuật toán hải âu giải hai bài toán thật: lộ trình giao hàng và thiết kế bình áp suất. Mỗi lần chạy được so với tìm kiếm ngẫu nhiên có cùng số lần tính hàm mục tiêu.</p>
+
+<div class="tabs" role="tablist">
+<button role="tab" id="tb0" aria-selected="true">Lộ trình giao hàng (TSP)</button>
+<button role="tab" id="tb1" aria-selected="false">Thiết kế bình áp suất</button>
+</div>
+
+<div class="card" style="margin-bottom:12px"><h2 id="pt"></h2><p id="pd"></p><p id="pe" style="margin:0"></p></div>
+
+<div class="two">
+<div class="card">
+<canvas id="viz" role="img" aria-label="Hình minh họa nghiệm tốt nhất"></canvas>
+<div id="panel" hidden></div>
+<p class="cap" id="vc"></p>
+</div>
+<div class="card">
+<canvas id="conv" role="img" aria-label="Biểu đồ hội tụ SOA và tìm kiếm ngẫu nhiên"></canvas>
+<div class="legend"><span><i style="background:var(--soa)"></i>SOA</span><span><i style="background:var(--rs)"></i>Tìm kiếm ngẫu nhiên</span></div>
+<p class="cap">Trục dọc theo thang log, nhãn là giá trị thật. Càng thấp càng tốt.</p>
+<div class="stats" style="margin:12px 0 0">
+<div class="stat"><b id="s1">-</b><span id="l1"></span></div>
+<div class="stat"><b id="s2">-</b><span>Ngẫu nhiên tốt nhất</span></div>
+<div class="stat"><b id="s3">0 / 0</b><span>Vòng lặp</span></div>
+</div>
+<p class="cap" id="s4" style="margin-top:8px"></p>
+</div>
+</div>
+
+<div class="card controls">
+<label id="ncw">Số điểm giao hàng: <span id="ncv">25</span><input id="nc" type="range" min="8" max="60" value="25"></label>
+<label>Số hải âu: <span id="nv">40</span><input id="n" type="range" min="10" max="120" value="40"></label>
+<label>Số vòng lặp: <span id="tv">200</span><input id="T" type="range" min="50" max="600" step="10" value="200"></label>
+<label>Tốc độ: <span id="sv">60</span><input id="sp" type="range" min="1" max="100" value="60"></label>
+<label class="chk" id="opw"><input id="opt" type="checkbox" checked>Kết hợp 2-opt (1 bước mỗi vòng)</label>
+<div class="btns">
+<button id="run">Chạy</button>
+<button id="rst" class="ghost">Bài toán mới</button>
+<button id="r10" class="ghost">Chạy 10 lần</button>
+</div>
+</div>
+
+<div class="card" style="margin-bottom:12px">
+<h2>Giá trị sau mỗi vòng lặp</h2>
+<p class="cap" style="margin:0 0 8px">Vòng mới nhất nằm trên cùng. Cột Cải thiện là mức giảm của giá trị tốt nhất so với vòng trước.</p>
+<div class="sc"><table><thead><tr><th>Vòng</th><th>Hệ số A</th><th>SOA tốt nhất</th><th>Trung bình đàn</th><th>Ngẫu nhiên tốt nhất</th><th>Cải thiện</th></tr></thead><tbody id="itb"></tbody></table></div>
+</div>
+
+<div class="card" style="margin-bottom:12px">
+<h2>Thống kê 10 lần chạy độc lập</h2>
+<table><thead><tr><th>Phương pháp</th><th>Tốt nhất</th><th>Trung bình</th><th>Độ lệch chuẩn</th><th>Tệ nhất</th></tr></thead>
+<tbody id="tb"><tr><td colspan="5" style="text-align:left;color:var(--mute)">Bấm "Chạy 10 lần" để so sánh độ ổn định của SOA.</td></tr></tbody></table>
+</div>
+
+<div class="card">
+<h2>Khi nào nên dùng SOA</h2>
+<ul>
+<li>Hợp với bài toán khó viết đạo hàm hoặc có nhiều cực trị cục bộ, như thiết kế kỹ thuật có ràng buộc, chọn tham số mô hình, định tuyến.</li>
+<li>Bài toán rời rạc như TSP phải mã hóa. Ở đây dùng mã khóa ngẫu nhiên: mỗi thành phố có một số thực, sắp xếp các số này để ra thứ tự đi.</li>
+<li>Ràng buộc xử lý bằng hàm phạt: nghiệm vi phạm bị cộng thêm chi phí lớn nên đàn dần tránh vùng đó.</li>
+<li>SOA gốc thiên về khám phá rồi hội tụ nhanh, dễ kẹt ở nghiệm cục bộ. Với bài toán tổ hợp, kết hợp tìm kiếm cục bộ như 2-opt thường cho kết quả tốt hơn hẳn.</li>
+<li>Kết quả ngẫu nhiên, nên cần chạy nhiều lần và xem trung bình, không tin một lần chạy.</li>
+</ul>
+</div>
+</main>
+
+<script>
+const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a);
+let mode=0,prob,S,hist=[],rhist=[],running=false,timer=null,T=200;
+let cities=[],D=[],nn={len:0,order:[]};
+
+/* ---------- Problems ---------- */
+function decode(x){return [...x.keys()].sort((a,b)=>x[a]-x[b])}
+function tourLen(o){let s=0;for(let i=0;i<o.length;i++)s+=D[o[i]][o[(i+1)%o.length]];return s}
+function twoOpt(o,mv){o=o.slice();const n=o.length;let imp=true,k=0;while(imp&&k<mv){imp=false;for(let i=0;i<n-1&&!imp;i++)for(let j=i+2;j<n;j++){if(i===0&&j===n-1)continue;const a=o[i],b=o[i+1],c=o[j],d=o[(j+1)%n];if(D[a][c]+D[b][d]<D[a][b]+D[c][d]-1e-12){const seg=o.slice(i+1,j+1).reverse();o.splice(i+1,j-i,...seg);imp=true;k++;break}}}return o}
+function makeTSP(){const n=+$('nc').value;cities=Array.from({length:n},()=>[Math.random(),Math.random()]);
+D=cities.map(a=>cities.map(b=>Math.hypot(a[0]-b[0],a[1]-b[1])));
+const vis=[0],left=new Set([...Array(n).keys()].slice(1));while(left.size){const l=vis[vis.length-1];let b=-1,bd=1e9;left.forEach(c=>{if(D[l][c]<bd){bd=D[l][c];b=c}});vis.push(b);left.delete(b)}
+nn={order:vis,len:tourLen(vis)};
+return{dim:n,lo:Array(n).fill(0),hi:Array(n).fill(1),f:x=>tourLen(decode(x)),fmt:v=>v.toFixed(3)}}
+const VL=[.0625,.0625,10,10],VH=[6.1875,6.1875,200,200];
+function vg(x){const[a,b,R,L]=x;return[-a+.0193*R,-b+.00954*R,-Math.PI*R*R*L-4/3*Math.PI*R**3+1296000,L-240]}
+function vcost(x){const[a,b,R,L]=x;return .6224*a*R*L+1.7781*b*R*R+3.1661*a*a*L+19.84*a*a*R}
+function makeVessel(){return{dim:4,lo:VL,hi:VH,f:x=>vcost(x)+1e5*vg(x).reduce((s,g)=>s+Math.max(0,g),0),fmt:v=>Math.round(v).toLocaleString('en-US')}}
+
+/* ---------- SOA core ---------- */
+function newState(){const N=+$('n').value,P=[];
+const mk=()=>{const x=prob.lo.map((l,d)=>rnd(l,prob.hi[d]));return{x,f:prob.f(x)}};
+for(let i=0;i<N;i++)P.push(mk());
+let b=P.reduce((m,p)=>p.f<m.f?p:m,P[0]);let rb=P.reduce((m,p)=>p.f<m.f?p:m,P[0]);
+return{P,N,t:0,best:{x:b.x.slice(),f:b.f},rb:rb.f,mean:P.reduce((a,p)=>a+p.f,0)/N}}
+function stepState(s){const A=2-s.t*2/T;
+for(const p of s.P){const nx=p.x.map((xd,d)=>{const Cs=A*xd,B=2*A*A*Math.random(),Ms=B*(s.best.x[d]-xd),Ds=Math.abs(Cs+Ms);
+const k=rnd(0,2*Math.PI),r=Math.exp(k);
+return Math.min(prob.hi[d],Math.max(prob.lo[d],Ds*(r*Math.cos(k))*(r*Math.sin(k))*(r*k)+s.best.x[d]))});
+p.x=nx;p.f=prob.f(nx);if(p.f<s.best.f)s.best={x:nx.slice(),f:p.f}}
+if(mode===0&&$('opt').checked){const o=twoOpt(decode(s.best.x),1),l=tourLen(o);if(l<s.best.f-1e-12){const x=Array(o.length);o.forEach((c,i)=>x[c]=i/o.length);s.best={x,f:l};
+const w=s.P.reduce((m,p)=>p.f>m.f?p:m,s.P[0]);w.x=x.slice();w.f=l}}
+for(let i=0;i<s.N;i++){const f=prob.f(prob.lo.map((l,d)=>rnd(l,prob.hi[d])));if(f<s.rb)s.rb=f}
+s.mean=s.P.reduce((a,p)=>a+p.f,0)/s.N;s.t++}
+
+/* ---------- UI ---------- */
+function setMode(m){stop();mode=m;[0,1].forEach(i=>$('tb'+i).setAttribute('aria-selected',i===m));
+$('ncw').hidden=$('opw').hidden=m!==0;$('rst').textContent=m?'Đặt lại':'Bài toán mới';
+$('viz').hidden=m!==0;$('panel').hidden=m!==1;
+if(!m){$('pt').textContent='Giao hàng chặng cuối: đi qua mọi điểm đúng một lần rồi quay về kho';
+$('pd').textContent='Bài toán người bán hàng rong (TSP) xuất hiện ở xe giao hàng, shipper, thu gom rác, lập lịch khoan mạch in. Số lộ trình tăng theo giai thừa nên không thể thử hết.';
+$('pe').innerHTML='Mã hóa: mỗi điểm có một số thực trong [0, 1], sắp xếp tăng dần để ra thứ tự đi. Hàm mục tiêu: tổng quãng đường. Mốc so sánh: thuật toán láng giềng gần nhất.'}
+else{$('pt').textContent='Thiết kế bình chứa khí nén tốn ít vật liệu nhất';
+$('pd').textContent='Bài toán kỹ thuật kinh điển, cũng là bài thử trong bài báo gốc của SOA. Chọn bề dày thân, bề dày nắp, bán kính và chiều dài sao cho bình chịu áp và chứa đủ thể tích với chi phí thấp nhất.';
+$('pe').innerHTML='4 biến, 4 ràng buộc xử lý bằng hàm phạt <code>f + 10⁵·Σmax(0, g)</code>. Nghiệm tốt nhất đã công bố trong tài liệu khoảng 6.060 (đơn vị chi phí).'}
+$('l1').textContent=m?'SOA tốt nhất (chi phí)':'SOA tốt nhất (độ dài)';reset(true)}
+function reset(newProb){stop();T=+$('T').value;if(newProb||!prob)prob=mode?makeVessel():makeTSP();S=newState();hist=[S.best.f];rhist=[S.rb];rows=[];$('itb').innerHTML='';logRow();refresh()}
+function refresh(){const f=prob.fmt;$('s1').textContent=f(S.best.f);$('s2').textContent=f(S.rb);$('s3').textContent=S.t+' / '+T;
+if(mode===0){const imp=(1-S.best.f/nn.len)*100;$('s4').textContent='Láng giềng gần nhất: '+nn.len.toFixed(3)+'. Lộ trình SOA '+(imp>=0?'ngắn hơn ':'dài hơn ')+Math.abs(imp).toFixed(1)+'%.';drawTSP()}
+else{$('s4').textContent='Chi phí đã gồm hàm phạt; nếu còn ràng buộc đỏ thì nghiệm chưa hợp lệ.';drawPanel()}
+drawConv()}
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+function fit(c){const d=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(w&&(c.width!==Math.round(w*d)||c.height!==Math.round(h*d))){c.width=Math.round(w*d);c.height=Math.round(h*d)}return[w,h,d]}
+function cr(a,b,c,d,u){return .5*(2*b+(-a+c)*u+(2*a-5*b+4*c-d)*u*u+(-a+3*b-3*c+d)*u*u*u)}
+function drawTSP(){const c=$('viz'),x=c.getContext('2d'),[w,h,d]=fit(c);x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);if(!w||!S)return;
+const tm=performance.now()/1000,m=24,X=p=>m+p[0]*(w-2*m),Y=p=>m+p[1]*(h-2*m);
+x.strokeStyle=css('--line');x.lineWidth=1;x.strokeRect(.5,.5,w-1,h-1);
+const o=decode(S.best.x),n=o.length,pts=o.map(k=>[X(cities[k]),Y(cities[k])]),sm=[];
+for(let i=0;i<n;i++){const a=pts[(i+n-1)%n],b=pts[i],e=pts[(i+1)%n],f=pts[(i+2)%n];for(let k=0;k<14;k++){const u=k/14;sm.push([cr(a[0],b[0],e[0],f[0],u),cr(a[1],b[1],e[1],f[1],u)])}}
+const M=sm.length,L=[0];for(let i=0;i<M;i++){const p=sm[i],q=sm[(i+1)%M];L.push(L[i]+Math.hypot(q[0]-p[0],q[1]-p[1]))}const tot=L[M]||1;
+const at=dd=>{dd=((dd%tot)+tot)%tot;let i=0;while(i<M-1&&L[i+1]<=dd)i++;const p=sm[i],q=sm[(i+1)%M],r=(dd-L[i])/((L[i+1]-L[i])||1);return[p[0]+(q[0]-p[0])*r,p[1]+(q[1]-p[1])*r,Math.atan2(q[1]-p[1],q[0]-p[0])]};
+x.lineJoin='round';x.lineCap='round';
+x.setLineDash([2,7]);x.strokeStyle=css('--soa');x.globalAlpha=.55;x.lineWidth=2;x.beginPath();sm.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.stroke();x.setLineDash([]);x.globalAlpha=1;
+const dist=(tm*(w/6))%tot,TL=Math.min(tot*.22,200);
+for(let j=0;j<40;j++){const a=at(dist-j*TL/40),b=at(dist-(j+1)*TL/40);x.strokeStyle=css('--soa');x.globalAlpha=1-j/42;x.lineWidth=4.5*(1-j/48);x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()}x.globalAlpha=1;
+cities.forEach((p,i)=>{x.beginPath();x.arc(X(p),Y(p),i===o[0]?6:3.5,0,7);x.fillStyle=i===o[0]?css('--bad'):css('--ink');x.fill()});
+const g=at(dist),fl=Math.sin(tm*9);x.save();x.translate(g[0],g[1]);x.rotate(g[2]);x.fillStyle='#fff';x.strokeStyle='#17283a';x.lineWidth=1.4;
+for(const s of[-1,1]){x.beginPath();x.moveTo(3,0);x.quadraticCurveTo(-1,s*(8+2*fl),-11,s*(16+5*fl));x.quadraticCurveTo(-5,s*4,-7,0);x.closePath();x.fill();x.stroke()}
+x.beginPath();x.ellipse(0,0,10,3.4,0,0,7);x.fill();x.stroke();
+x.fillStyle='#f2a900';x.beginPath();x.moveTo(10,-1.4);x.lineTo(15,0);x.lineTo(10,1.4);x.closePath();x.fill();x.restore();
+$('vc').textContent='Hải âu bay theo lộ trình tốt nhất hiện tại, qua từng điểm giao hàng rồi về kho (chấm đỏ). Đường bay cập nhật khi SOA tìm được lộ trình ngắn hơn.'}
+function drawTSP_old(){const c=$('viz'),x=c.getContext('2d'),[w,h,d]=fit(c);x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);if(!w)return;
+const m=22,X=p=>m+p[0]*(w-2*m),Y=p=>m+p[1]*(h-2*m);
+x.strokeStyle=css('--line');x.lineWidth=1;x.strokeRect(.5,.5,w-1,h-1);
+x.setLineDash([4,4]);x.strokeStyle=css('--rs');x.globalAlpha=.6;x.beginPath();nn.order.forEach((c,i)=>{const p=cities[c];i?x.lineTo(X(p),Y(p)):x.moveTo(X(p),Y(p))});x.closePath();x.stroke();x.setLineDash([]);x.globalAlpha=1;
+const o=decode(S.best.x);x.strokeStyle=css('--soa');x.lineWidth=2.5;x.lineJoin='round';x.beginPath();o.forEach((c,i)=>{const p=cities[c];i?x.lineTo(X(p),Y(p)):x.moveTo(X(p),Y(p))});x.closePath();x.stroke();
+cities.forEach((p,i)=>{x.beginPath();x.arc(X(p),Y(p),i===o[0]?7:4,0,7);x.fillStyle=i===o[0]?css('--bad'):css('--ink');x.fill()});
+$('vc').textContent='Đường xanh: lộ trình tốt nhất của SOA. Nét đứt: láng giềng gần nhất. Chấm đỏ: kho xuất phát.'}
+function drawPanel(){const x=S.best.x,g=vg(x),nm=['Bề dày thân Ts','Bề dày nắp Th','Bán kính trong R','Chiều dài L'],gn=['Thân đủ chịu áp (g1)','Nắp đủ chịu áp (g2)','Thể tích tối thiểu (g3)','Chiều dài tối đa 240 (g4)'];
+$('panel').innerHTML='<table><thead><tr><th>Biến thiết kế</th><th>Giá trị</th></tr></thead><tbody>'+nm.map((n,i)=>'<tr><td>'+n+'</td><td>'+x[i].toFixed(4)+'</td></tr>').join('')+'</tbody></table><table style="margin-top:12px"><thead><tr><th>Ràng buộc</th><th>g (cần ≤ 0)</th><th>Trạng thái</th></tr></thead><tbody>'+g.map((v,i)=>'<tr><td>'+gn[i]+'</td><td>'+v.toPrecision(3)+'</td><td class="'+(v<=1e-9?'o':'v')+'">'+(v<=1e-9?'Đạt':'Vi phạm')+'</td></tr>').join('')+'</tbody></table><p style="margin:10px 0 0">Chi phí vật liệu và gia công thật: <b style="color:var(--ink)">'+Math.round(vcost(x)).toLocaleString('en-US')+'</b></p>';
+$('vc').textContent='Bề dày tính theo inch; bán kính, chiều dài theo inch.'}
+function drawConv(){const c=$('conv'),x=c.getContext('2d'),[w,h,d]=fit(c);x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);if(!w)return;
+const lg=a=>a.map(v=>Math.log10(Math.max(1e-9,v))),a=lg(hist),b=lg(rhist);let mn=Math.min(...a,...b),mx=Math.max(...a,...b);if(mx-mn<.02){mx+=.01;mn-=.01}
+const pl=50,pb=18,pw=w-pl-8,ph=h-pb-8;x.font='11px system-ui,sans-serif';x.lineWidth=1;
+for(let i=0;i<=3;i++){const y=8+ph*i/3,v=Math.pow(10,mx-(mx-mn)*i/3);x.strokeStyle=css('--line');x.beginPath();x.moveTo(pl,y);x.lineTo(w-8,y);x.stroke();x.fillStyle=css('--mute');x.fillText(v>=1000?Math.round(v).toLocaleString('en-US'):v.toFixed(2),2,y+4)}
+x.fillText('0',pl,h-3);x.fillText(String(T),w-26,h-3);
+[[b,'--rs'],[a,'--soa']].forEach(([s,col])=>{x.strokeStyle=css(col);x.lineWidth=2;x.beginPath();s.forEach((v,i)=>{const X=pl+pw*i/T,Y=8+ph*(1-(v-mn)/(mx-mn));i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke()})}
+function loop(){if(!running)return;if(S.t>=T){stop();return}stepState(S);hist.push(S.best.f);rhist.push(S.rb);logRow();refresh();timer=setTimeout(loop,Math.max(5,420-$('sp').value*4))}
+let rows=[];
+function logRow(){const f=prob.fmt,t=S.t,prev=rows[rows.length-1],dl=prev?prev.best-S.best.f:0;rows.push({best:S.best.f});
+const A=t?(2-(t-1)*2/T).toFixed(3):'-',dd=dl>1e-12?'<td class="o">−'+dl.toFixed(mode?1:3)+'</td>':'<td>-</td>';
+$('itb').insertAdjacentHTML('afterbegin','<tr><td>'+t+'</td><td>'+A+'</td><td>'+f(S.best.f)+'</td><td>'+f(S.mean)+'</td><td>'+f(S.rb)+'</td>'+dd+'</tr>')}
+function stop(){running=false;clearTimeout(timer);$('run').textContent='Chạy'}
+function stats(a){const m=a.reduce((s,v)=>s+v,0)/a.length,sd=Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/a.length);return[Math.min(...a),m,sd,Math.max(...a)]}
+function run10(){stop();$('r10').disabled=true;$('tb').innerHTML='<tr><td colspan="5">Đang chạy...</td></tr>';
+setTimeout(()=>{T=+$('T').value;const A=[],B=[];for(let r=0;r<10;r++){const s=newState();while(s.t<T)stepState(s);A.push(s.best.f);B.push(s.rb)}
+const row=(n,a)=>'<tr><td>'+n+'</td>'+stats(a).map(v=>'<td>'+(mode?Math.round(v).toLocaleString('en-US'):v.toFixed(3))+'</td>').join('')+'</tr>';
+$('tb').innerHTML=row('SOA',A)+row('Tìm kiếm ngẫu nhiên',B);$('r10').disabled=false;reset(false)},30)}
+$('tb0').onclick=()=>setMode(0);$('tb1').onclick=()=>setMode(1);
+$('run').onclick=()=>{if(running){stop();return}if(S.t>=T)reset(false);running=true;$('run').textContent='Tạm dừng';loop()};
+$('rst').onclick=()=>reset(true);$('r10').onclick=run10;
+$('nc').oninput=()=>{$('ncv').textContent=$('nc').value;reset(true)};
+$('n').oninput=()=>{$('nv').textContent=$('n').value;reset(false)};
+$('T').oninput=()=>{$('tv').textContent=$('T').value;reset(false)};
+$('sp').oninput=()=>{$('sv').textContent=$('sp').value};
+$('opt').onchange=()=>reset(false);
+addEventListener('resize',refresh);(function anim(){if(mode===0&&!document.hidden&&S)drawTSP();requestAnimationFrame(anim)})();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',refresh);
+setMode(0);
+</script>
+</body>
+</html>

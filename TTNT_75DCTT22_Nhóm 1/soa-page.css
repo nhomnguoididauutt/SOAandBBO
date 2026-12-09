@@ -1,0 +1,14 @@
+/* Trang SOA độc lập: chỉ mở rộng bố cục, giữ màu và thuật toán gốc. */
+main { width:100%; max-width:none; padding:28px 4% 32px; }
+.soa-navigation { display:flex; align-items:center; justify-content:space-between; gap:16px;
+  padding:18px 4%; border-bottom:1px solid var(--line); background:var(--panel); }
+.soa-navigation strong { font-size:14px; }
+.soa-navigation div { display:flex; gap:4px; padding:4px; border:1px solid var(--line); border-radius:10px; }
+.soa-navigation a,.soa-navigation span { padding:8px 20px; border-radius:7px; font-size:13px; font-weight:600; text-decoration:none; }
+.soa-navigation a { color:var(--ink); }
+.soa-navigation a:hover { background:var(--bg); }
+.soa-navigation a:focus-visible { outline:3px solid #f2a900; outline-offset:3px; }
+.soa-navigation span { background:var(--btn); color:var(--btnink); }
+h1 { font-size:30px; }
+@media(max-width:650px) { main {padding:24px 12px;} .soa-navigation {padding:14px 12px;}
+  .soa-navigation strong {font-size:11px;} .soa-navigation a,.soa-navigation span {padding:8px 13px;} h1{font-size:25px;} }

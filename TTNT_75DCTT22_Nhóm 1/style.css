@@ -184,3 +184,20 @@ body::after { background: rgba(226, 250, 249, .25); }
 /* Ẩn thanh cuộn khung đảo, vẫn cho phép vuốt/cuộn ngang. */
 .sea-wrap { scrollbar-width: none; -ms-overflow-style: none; }
 .sea-wrap::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* Nút chọn thuật toán: hiện chỉ chuyển trạng thái giao diện. */
+.algorithm-picker { display: flex; gap: 4px; padding: 4px; flex-shrink: 0;
+  border: 1px solid var(--glass-edge); border-radius: 13px;
+  background: rgba(var(--glass-tint), .3); }
+.algorithm-choice { padding: 8px 20px; border: 0; border-radius: 9px;
+  background: transparent; color: var(--glass-ink); font-size: 12px;
+  transition: background 180ms ease, box-shadow 180ms ease; }
+.algorithm-choice.is-selected { background: var(--accent); color: #fff;
+  box-shadow: inset 0 1px 0 #ffffff45, 0 2px 7px #003e431c; }
+@media (prefers-color-scheme: dark) { .algorithm-choice.is-selected { color: #08382f; } }
+@media (max-width: 650px) {
+  .algorithm-choice { padding: 7px 12px; font-size: 11px; }
+  .glass-navbar .brand { gap: 6px; }
+  .glass-navbar .brand span { max-width: 160px; font-size: 7px; letter-spacing: .7px; }
+}
+@media (prefers-reduced-motion: reduce) { .algorithm-choice { transition: none; } }
