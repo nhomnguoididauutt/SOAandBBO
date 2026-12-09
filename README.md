@@ -5,17 +5,17 @@
 
 **Chỉ so tổng giá tiền: rẻ nhất là tốt nhất.** Không tính dinh dưỡng, tiền phạt hay giới hạn lặp món.
 
-![Giao diện mô phỏng](TTNT_75DCTT22_Tennhom/kiem-tra/don-gian-desktop.png)
+![Giao diện mô phỏng](TTNT_75DCTT22_Nh%C3%B3m%201/kiem-tra/don-gian-desktop.png)
 
 ## Cách chạy
 
 ```powershell
 git clone https://github.com/nhomnguoididauutt/SOAandBBO.git
 cd SOAandBBO
-Start-Process .\TTNT_75DCTT22_Tennhom\index.html
+Start-Process '.\TTNT_75DCTT22_Nhóm 1\index.html'
 ```
 
-Hoặc mở trực tiếp `TTNT_75DCTT22_Tennhom/index.html` bằng trình duyệt. Không cần backend, framework, Python hay Node.js để mở web. Font Be Vietnam Pro tải từ Google Fonts; ngoại tuyến dùng font hệ thống.
+Hoặc mở trực tiếp `TTNT_75DCTT22_Nhóm 1/index.html` bằng trình duyệt. Không cần backend, framework, Python hay Node.js để mở web. Font Be Vietnam Pro tải từ Google Fonts; ngoại tuyến dùng font hệ thống.
 
 ## Sử dụng
 
@@ -65,7 +65,7 @@ Thay mảng JSON trong `data.js` hoặc nạp CSV có cột `name,price,kcal,pro
 
 ## Cấu trúc project
 
-Các file nằm trong [`TTNT_75DCTT22_Tennhom/`](TTNT_75DCTT22_Tennhom/):
+Các file nằm trong [`TTNT_75DCTT22_Nhóm 1/`](TTNT_75DCTT22_Nh%C3%B3m%201/):
 
 | File / thư mục | Vai trò |
 | --- | --- |
@@ -80,7 +80,7 @@ Các file nằm trong [`TTNT_75DCTT22_Tennhom/`](TTNT_75DCTT22_Tennhom/):
 ## Kiểm thử
 
 ```powershell
-cd TTNT_75DCTT22_Tennhom
+cd '.\TTNT_75DCTT22_Nhóm 1'
 node test-bbo.js
 ```
 
